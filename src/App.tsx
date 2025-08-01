@@ -7,23 +7,25 @@ import Culture from './pages/Culture';
 import Learning from './pages/Learning';
 import Community from './pages/Community';
 import Jobs from './pages/Jobs';
+import Businesses from './pages/Businesses';
+import Pricing from './pages/Pricing';
+import Map from './pages/Map';
 
 function App() {
   return (
     <Router>
       <div className="min-h-screen bg-gray-50">
         <Navbar />
-        <main>
+        <main className="flex-1">
           <Routes>
             <Route path="/" element={<Home />} />
             <Route path="/culture" element={<Culture />} />
             <Route path="/learning" element={<Learning />} />
             <Route path="/community" element={<Community />} />
             <Route path="/jobs" element={<Jobs />} />
-            <Route path="/businesses" element={<div className="py-20 text-center font-thai">ธุรกิจท้องถิ่น - กำลังพัฒนา</div>} />
-            <Route path="/pricing" element={<div className="py-20 text-center font-thai">ราคาสินค้า - กำลังพัฒนา</div>} />
-            <Route path="/map" element={<div className="py-20 text-center font-thai">แผนที่ - กำลังพัฒนา</div>} />
-            <Route path="/profile" element={<div className="py-20 text-center font-thai">โปรไฟล์ - กำลังพัฒนา</div>} />
+            <Route path="/businesses" element={<Businesses />} />
+            <Route path="/pricing" element={<Pricing />} />
+            <Route path="/map" element={<Map />} />
           </Routes>
         </main>
         <Footer />
