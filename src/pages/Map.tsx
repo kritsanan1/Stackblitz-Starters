@@ -1,7 +1,10 @@
 
 import React, { useState, useEffect, useRef } from 'react';
-import { MapPin, Navigation, Search, Filter, Info, Phone, Clock, Star } from 'lucide-react';
+import { MapPin, Navigation, Search, Filter, Info, Phone, Clock, Star, Route } from 'lucide-react';
 import { mapService } from '../lib/supabase';
+import { MapboxService, MapboxPlace, MapboxRoute } from '../services/mapboxService';
+import mapboxgl from 'mapbox-gl';
+import 'mapbox-gl/dist/mapbox-gl.css';
 
 interface MapPoint {
   id: string;
@@ -22,11 +25,17 @@ const Map: React.FC = () => {
   const [selectedPoint, setSelectedPoint] = useState<MapPoint | null>(null);
   const [searchTerm, setSearchTerm] = useState('');
   const [mapPoints, setMapPoints] = useState<MapPoint[]>([]);
+  const [searchResults, setSearchResults] = useState<MapboxPlace[]>([]);
+  const [currentRoute, setCurrentRoute] = useState<MapboxRoute | null>(null);
   const [loading, setLoading] = useState(true);
+  const [searching, setSearching] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const mapRef = useRef<HTMLDivElement>(null);
-  const googleMapRef = useRef<google.maps.Map | null>(null);
-  const markersRef = useRef<google.maps.Marker[]>([]);
+  const [userLocation, setUserLocation] = useState<[number, number] | null>(null);
+  
+  const mapContainerRef = useRef<HTMLDivElement>(null);
+  const mapRef = useRef<mapboxgl.Map | null>(null);
+  const markersRef = useRef<mapboxgl.Marker[]>([]);
+  const routeSourceId = 'route-source';
 
   const categories = [
     'ทั้งหมด',
@@ -39,13 +48,66 @@ const Map: React.FC = () => {
     'หน่วยงาน'
   ];
 
+  // Initialize Mapbox
+  useEffect(() => {
+    if (!mapContainerRef.current) return;
+
+    // Set Mapbox access token
+    mapboxgl.accessToken = import.meta.env.VITE_MAPBOX_ACCESS_TOKEN || '';
+
+    // Create map
+    const map = new mapboxgl.Map({
+      container: mapContainerRef.current,
+      style: 'mapbox://styles/mapbox/streets-v12',
+      center: [103.0333, 17.4167], // Wang Sam Mo coordinates
+      zoom: 13,
+      language: 'th'
+    });
+
+    // Add navigation controls
+    map.addControl(new mapboxgl.NavigationControl(), 'top-right');
+
+    // Add geolocate control
+    const geolocate = new mapboxgl.GeolocateControl({
+      positionOptions: {
+        enableHighAccuracy: true
+      },
+      trackUserLocation: true,
+      showUserHeading: true
+    });
+
+    map.addControl(geolocate, 'top-right');
+
+    // Handle geolocation
+    geolocate.on('geolocate', (e) => {
+      setUserLocation([e.coords.longitude, e.coords.latitude]);
+    });
+
+    mapRef.current = map;
+
+    return () => {
+      map.remove();
+    };
+  }, []);
+
   // Fetch map points from Supabase
   useEffect(() => {
     const fetchMapPoints = async () => {
       try {
         setLoading(true);
         const points = await mapService.getAllPoints();
-        setMapPoints(points);
+        const transformedPoints: MapPoint[] = points.map(point => ({
+          id: point.id,
+          name: point.name,
+          category: point.category,
+          description: point.description,
+          coordinates: point.coordinates,
+          address: point.address,
+          image: point.image_url,
+          verified: true,
+          rating: Math.random() * 2 + 3 // Mock rating
+        }));
+        setMapPoints(transformedPoints);
       } catch (err) {
         setError('ไม่สามารถโหลดข้อมูลแผนที่ได้');
         console.error('Error fetching map points:', err);
@@ -57,66 +119,121 @@ const Map: React.FC = () => {
     fetchMapPoints();
   }, []);
 
-  // Initialize Google Maps
+  // Add markers to map
   useEffect(() => {
-    if (!mapRef.current || !window.google) return;
+    if (!mapRef.current || mapPoints.length === 0) return;
 
-    const map = new google.maps.Map(mapRef.current, {
-      center: { lat: 17.4167, lng: 103.0333 }, // Wang Sam Mo center
-      zoom: 13,
-      styles: [
-        {
-          featureType: 'poi',
-          elementType: 'labels',
-          stylers: [{ visibility: 'off' }]
-        }
-      ]
-    });
+    // Clear existing markers
+    markersRef.current.forEach(marker => marker.remove());
+    markersRef.current = [];
 
-    googleMapRef.current = map;
+    // Add new markers
+    mapPoints.forEach(point => {
+      const marker = new mapboxgl.Marker({
+        color: '#DC2626'
+      })
+        .setLngLat([point.coordinates.lng, point.coordinates.lat])
+        .setPopup(new mapboxgl.Popup().setHTML(`
+          <div class="p-2">
+            <h3 class="font-semibold text-sm">${point.name}</h3>
+            <p class="text-xs text-gray-600">${point.category}</p>
+            <p class="text-xs mt-1">${point.description}</p>
+          </div>
+        `))
+        .addTo(mapRef.current!);
 
-    // Add markers
-    markersRef.current = mapPoints.map(point => {
-      const marker = new google.maps.Marker({
-        position: { lat: point.coordinates.lat, lng: point.coordinates.lng },
-        map: map,
-        title: point.name,
-        icon: {
-          url: `data:image/svg+xml;charset=UTF-8,${encodeURIComponent(`
-            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-              <path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7z" fill="#DC2626"/>
-              <circle cx="12" cy="9" r="2.5" fill="white"/>
-            </svg>
-          `)}`,
-          scaledSize: new google.maps.Size(32, 32),
-        }
-      });
-
-      marker.addListener('click', () => {
+      marker.getElement().addEventListener('click', () => {
         setSelectedPoint(point);
-        map.panTo({ lat: point.coordinates.lat, lng: point.coordinates.lng });
       });
 
-      return marker;
+      markersRef.current.push(marker);
     });
-
-    return () => {
-      markersRef.current.forEach(marker => marker.setMap(null));
-    };
   }, [mapPoints]);
 
-  // Filter markers based on category and search
-  useEffect(() => {
-    markersRef.current.forEach((marker, index) => {
-      const point = mapPoints[index];
-      const matchesCategory = selectedCategory === 'ทั้งหมด' || point.category === selectedCategory;
-      const matchesSearch = point.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-                           point.description.toLowerCase().includes(searchTerm.toLowerCase());
-      
-      marker.setVisible(matchesCategory && matchesSearch);
-    });
-  }, [selectedCategory, searchTerm, mapPoints]);
+  // Search places using Mapbox Edge Function
+  const handleSearch = async (query: string) => {
+    if (!query.trim()) {
+      setSearchResults([]);
+      return;
+    }
 
+    try {
+      setSearching(true);
+      const proximity: [number, number] = userLocation || [103.0333, 17.4167];
+      const results = await MapboxService.searchPlaces(query, proximity, 10);
+      setSearchResults(results);
+    } catch (error) {
+      console.error('Search error:', error);
+      setError('ไม่สามารถค้นหาสถานที่ได้');
+    } finally {
+      setSearching(false);
+    }
+  };
+
+  // Get directions using Mapbox Edge Function
+  const getDirections = async (destination: [number, number]) => {
+    if (!userLocation) {
+      alert('กรุณาอนุญาตการเข้าถึงตำแหน่งเพื่อใช้การนำทาง');
+      return;
+    }
+
+    try {
+      setLoading(true);
+      const route = await MapboxService.getDirections(userLocation, destination);
+      setCurrentRoute(route);
+
+      // Add route to map
+      if (mapRef.current) {
+        const map = mapRef.current;
+
+        // Remove existing route
+        if (map.getSource(routeSourceId)) {
+          map.removeLayer('route-layer');
+          map.removeSource(routeSourceId);
+        }
+
+        // Add new route
+        map.addSource(routeSourceId, {
+          type: 'geojson',
+          data: {
+            type: 'Feature',
+            properties: {},
+            geometry: route.geometry
+          }
+        });
+
+        map.addLayer({
+          id: 'route-layer',
+          type: 'line',
+          source: routeSourceId,
+          layout: {
+            'line-join': 'round',
+            'line-cap': 'round'
+          },
+          paint: {
+            'line-color': '#3B82F6',
+            'line-width': 5,
+            'line-opacity': 0.8
+          }
+        });
+
+        // Fit map to route
+        const coordinates = route.geometry.coordinates;
+        const bounds = coordinates.reduce((bounds: mapboxgl.LngLatBounds, coord: [number, number]) => {
+          return bounds.extend(coord);
+        }, new mapboxgl.LngLatBounds(coordinates[0], coordinates[0]));
+
+        map.fitBounds(bounds, { padding: 50 });
+      }
+    } catch (error) {
+      console.error('Directions error:', error);
+      setError('ไม่สามารถหาเส้นทางได้');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  // Filter points
   const filteredPoints = mapPoints.filter(point => {
     const matchesCategory = selectedCategory === 'ทั้งหมด' || point.category === selectedCategory;
     const matchesSearch = point.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
@@ -133,7 +250,7 @@ const Map: React.FC = () => {
             แผนที่วังสามหมอ
           </h1>
           <p className="text-xl text-center opacity-90 font-thai">
-            ค้นหาสถานที่สำคัญและแหล่งท่องเที่ยว
+            ค้นหาสถานที่สำคัญและแหล่งท่องเที่ยวด้วย Mapbox
           </p>
         </div>
       </div>
@@ -146,12 +263,15 @@ const Map: React.FC = () => {
             <div className="bg-white rounded-lg shadow-sm p-6">
               <div className="space-y-4">
                 <div className="relative">
-                  <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 w-5 h-5" />
+                  <Search className={`absolute left-3 top-1/2 transform -translate-y-1/2 w-5 h-5 ${searching ? 'text-primary-500 animate-spin' : 'text-gray-400'}`} />
                   <input
                     type="text"
                     placeholder="ค้นหาสถานที่..."
                     value={searchTerm}
-                    onChange={(e) => setSearchTerm(e.target.value)}
+                    onChange={(e) => {
+                      setSearchTerm(e.target.value);
+                      handleSearch(e.target.value);
+                    }}
                     className="w-full pl-10 pr-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-transparent font-thai"
                   />
                 </div>
@@ -171,6 +291,43 @@ const Map: React.FC = () => {
               </div>
             </div>
 
+            {/* Search Results */}
+            {searchResults.length > 0 && (
+              <div className="bg-white rounded-lg shadow-sm">
+                <div className="p-4 border-b">
+                  <h3 className="font-semibold text-gray-900 font-thai">
+                    ผลการค้นหา ({searchResults.length})
+                  </h3>
+                </div>
+                <div className="space-y-2 p-4 max-h-48 overflow-y-auto">
+                  {searchResults.map((place) => (
+                    <div
+                      key={place.id}
+                      className="p-3 rounded-lg cursor-pointer transition-colors hover:bg-gray-50 border border-gray-200"
+                      onClick={() => {
+                        if (mapRef.current) {
+                          mapRef.current.flyTo({
+                            center: [place.coordinates.lng, place.coordinates.lat],
+                            zoom: 15
+                          });
+                        }
+                      }}
+                    >
+                      <h4 className="font-medium text-gray-900 font-thai">
+                        {place.name}
+                      </h4>
+                      <p className="text-sm text-gray-600 font-thai">
+                        {place.address}
+                      </p>
+                      <p className="text-xs text-primary-600">
+                        {place.category}
+                      </p>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+
             {/* Points List */}
             <div className="bg-white rounded-lg shadow-sm max-h-96 overflow-y-auto">
               <div className="p-4 border-b">
@@ -187,7 +344,15 @@ const Map: React.FC = () => {
                         ? 'bg-primary-100 border border-primary-300'
                         : 'hover:bg-gray-50 border border-gray-200'
                     }`}
-                    onClick={() => setSelectedPoint(point)}
+                    onClick={() => {
+                      setSelectedPoint(point);
+                      if (mapRef.current) {
+                        mapRef.current.flyTo({
+                          center: [point.coordinates.lng, point.coordinates.lat],
+                          zoom: 15
+                        });
+                      }
+                    }}
                   >
                     <div className="flex items-start space-x-3">
                       <div className="flex-shrink-0">
@@ -211,7 +376,7 @@ const Map: React.FC = () => {
                           <div className="flex items-center mt-1">
                             <Star className="w-3 h-3 text-yellow-400 fill-current" />
                             <span className="ml-1 text-xs text-gray-600">
-                              {point.rating}
+                              {point.rating.toFixed(1)}
                             </span>
                           </div>
                         )}
@@ -226,14 +391,14 @@ const Map: React.FC = () => {
           {/* Map Area */}
           <div className="lg:col-span-2">
             <div className="bg-white rounded-lg shadow-sm overflow-hidden">
-              {/* Google Maps */}
+              {/* Mapbox Container */}
               <div 
-                ref={mapRef}
-                className="relative h-96 bg-gray-200"
+                ref={mapContainerRef}
+                className="relative h-96"
                 style={{ minHeight: '400px' }}
               >
                 {loading && (
-                  <div className="absolute inset-0 bg-white bg-opacity-75 flex items-center justify-center">
+                  <div className="absolute inset-0 bg-white bg-opacity-75 flex items-center justify-center z-10">
                     <div className="text-center">
                       <MapPin className="w-8 h-8 text-primary-500 mx-auto mb-2 animate-pulse" />
                       <p className="text-gray-600 font-thai">กำลังโหลดแผนที่...</p>
@@ -241,56 +406,53 @@ const Map: React.FC = () => {
                   </div>
                 )}
                 {error && (
-                  <div className="absolute inset-0 bg-white bg-opacity-75 flex items-center justify-center">
+                  <div className="absolute inset-0 bg-white bg-opacity-75 flex items-center justify-center z-10">
                     <div className="text-center">
                       <MapPin className="w-8 h-8 text-red-500 mx-auto mb-2" />
                       <p className="text-red-600 font-thai">{error}</p>
+                      <button 
+                        onClick={() => {
+                          setError(null);
+                          setLoading(true);
+                          // Retry logic here
+                        }}
+                        className="mt-2 px-4 py-2 bg-primary-600 text-white rounded-lg hover:bg-primary-700 transition-colors font-thai"
+                      >
+                        ลองใหม่
+                      </button>
                     </div>
                   </div>
                 )}
               </div>
 
-              {/* Map Controls */}
-              <div className="p-4 border-t">
-                <div className="flex items-center justify-between">
-                  <button 
-                    onClick={() => {
-                      if (googleMapRef.current) {
-                        googleMapRef.current.setZoom(15);
-                        googleMapRef.current.panTo({ lat: 17.4167, lng: 103.0333 });
-                      }
-                    }}
-                    className="flex items-center space-x-2 px-4 py-2 bg-primary-600 text-white rounded-lg hover:bg-primary-700 transition-colors font-thai"
-                  >
-                    <Navigation className="w-4 h-4" />
-                    <span>กลับศูนย์กลาง</span>
-                  </button>
-                  <div className="flex space-x-2">
-                    <button 
+              {/* Route Information */}
+              {currentRoute && (
+                <div className="p-4 border-t bg-blue-50">
+                  <div className="flex items-center space-x-4">
+                    <Route className="w-5 h-5 text-blue-600" />
+                    <div>
+                      <p className="text-sm font-medium text-blue-900 font-thai">
+                        ระยะทาง: {MapboxService.formatDistance(currentRoute.distance)}
+                      </p>
+                      <p className="text-sm text-blue-700 font-thai">
+                        เวลา: {MapboxService.formatDuration(currentRoute.duration)}
+                      </p>
+                    </div>
+                    <button
                       onClick={() => {
-                        if (googleMapRef.current) {
-                          const currentZoom = googleMapRef.current.getZoom() || 13;
-                          googleMapRef.current.setZoom(currentZoom + 1);
+                        setCurrentRoute(null);
+                        if (mapRef.current && mapRef.current.getSource(routeSourceId)) {
+                          mapRef.current.removeLayer('route-layer');
+                          mapRef.current.removeSource(routeSourceId);
                         }
                       }}
-                      className="p-2 border border-gray-300 rounded-lg hover:bg-gray-50"
+                      className="ml-auto px-3 py-1 text-sm bg-gray-200 text-gray-700 rounded hover:bg-gray-300 font-thai"
                     >
-                      <span className="text-lg">+</span>
-                    </button>
-                    <button 
-                      onClick={() => {
-                        if (googleMapRef.current) {
-                          const currentZoom = googleMapRef.current.getZoom() || 13;
-                          googleMapRef.current.setZoom(currentZoom - 1);
-                        }
-                      }}
-                      className="p-2 border border-gray-300 rounded-lg hover:bg-gray-50"
-                    >
-                      <span className="text-lg">-</span>
+                      ลบเส้นทาง
                     </button>
                   </div>
                 </div>
-              </div>
+              )}
 
               {/* Selected Point Info */}
               {selectedPoint && (
@@ -335,16 +497,13 @@ const Map: React.FC = () => {
                         {selectedPoint.rating && (
                           <div className="flex items-center space-x-2">
                             <Star className="w-4 h-4 text-yellow-400 fill-current" />
-                            <span className="text-gray-600">{selectedPoint.rating}/5</span>
+                            <span className="text-gray-600">{selectedPoint.rating.toFixed(1)}/5</span>
                           </div>
                         )}
                       </div>
                       <div className="flex space-x-2 mt-4">
                         <button 
-                          onClick={() => {
-                            const url = `https://www.google.com/maps/dir/?api=1&destination=${selectedPoint.coordinates.lat},${selectedPoint.coordinates.lng}`;
-                            window.open(url, '_blank');
-                          }}
+                          onClick={() => getDirections([selectedPoint.coordinates.lng, selectedPoint.coordinates.lat])}
                           className="px-4 py-2 bg-primary-600 text-white rounded-lg hover:bg-primary-700 transition-colors font-thai"
                         >
                           นำทาง
