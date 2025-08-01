@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
-import { Menu, X, MapPin, Briefcase, Building, DollarSign, BookOpen, User } from 'lucide-react';
+import { Menu, X, MapPin, Briefcase, Building, DollarSign, BookOpen, User, Users } from 'lucide-react';
 
 const Navbar: React.FC = () => {
   const [isOpen, setIsOpen] = useState(false);
@@ -9,6 +9,8 @@ const Navbar: React.FC = () => {
   const navigation = [
     { name: 'หน้าแรก', href: '/', icon: MapPin },
     { name: 'วัฒนธรรมผู้ไทย', href: '/culture', icon: BookOpen },
+    { name: 'การเรียนรู้', href: '/learning', icon: BookOpen },
+    { name: 'ชุมชน', href: '/community', icon: Users },
     { name: 'หางาน', href: '/jobs', icon: Briefcase },
     { name: 'ธุรกิจท้องถิ่น', href: '/businesses', icon: Building },
     { name: 'ราคาสินค้า', href: '/pricing', icon: DollarSign },

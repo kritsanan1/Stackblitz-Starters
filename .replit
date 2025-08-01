@@ -6,3 +6,15 @@ channel = "stable-25_05"
 
 [deployment]
 run = ["sh", "-c", "npm run dev"]
+
+[workflows]
+runButton = "starter"
+
+[[workflows.workflow]]
+name = "starter"
+mode = "sequential"
+author = 45834727
+
+[[workflows.workflow.tasks]]
+task = "shell.exec"
+args = "npm run dev"

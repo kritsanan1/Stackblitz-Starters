@@ -12,6 +12,20 @@ const Home: React.FC = () => {
       color: 'bg-cultural-red',
     },
     {
+      icon: BookOpen,
+      title: 'ศูนย์การเรียนรู้',
+      description: 'เรียนภาษาผู้ไทย หัตถกรรม และทดสอบความรู้',
+      href: '/learning',
+      color: 'bg-cultural-green',
+    },
+    {
+      icon: Users,
+      title: 'ชุมชน',
+      description: 'เชื่อมต่อกับชุมชน ติดตามกิจกรรม และแบ่งปันประสบการณ์',
+      href: '/community',
+      color: 'bg-secondary-500',
+    },
+    {
       icon: Briefcase,
       title: 'หางาน',
       description: 'ค้นหาโอกาสการทำงานในพื้นที่วังสามหมอ',
@@ -23,21 +37,14 @@ const Home: React.FC = () => {
       title: 'ธุรกิจท้องถิ่น',
       description: 'สำรวจร้านค้า ที่พัก และบริการในท้องถิ่น',
       href: '/businesses',
-      color: 'bg-secondary-500',
-    },
-    {
-      icon: DollarSign,
-      title: 'ราคาสินค้า',
-      description: 'ตรวจสอบราคาสินค้าและบริการท้องถิ่น',
-      href: '/pricing',
-      color: 'bg-cultural-green',
+      color: 'bg-cultural-gold',
     },
     {
       icon: MapPin,
       title: 'แผนที่โต้ตอบ',
       description: 'สำรวจสถานที่น่าสนใจด้วยแผนที่แบบโต้ตอบ',
       href: '/map',
-      color: 'bg-cultural-gold',
+      color: 'bg-cultural-red',
     },
   ];
 

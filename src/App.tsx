@@ -4,6 +4,8 @@ import Navbar from './components/Layout/Navbar';
 import Footer from './components/Layout/Footer';
 import Home from './pages/Home';
 import Culture from './pages/Culture';
+import Learning from './pages/Learning';
+import Community from './pages/Community';
 import Jobs from './pages/Jobs';
 
 function App() {
@@ -15,6 +17,8 @@ function App() {
           <Routes>
             <Route path="/" element={<Home />} />
             <Route path="/culture" element={<Culture />} />
+            <Route path="/learning" element={<Learning />} />
+            <Route path="/community" element={<Community />} />
             <Route path="/jobs" element={<Jobs />} />
             <Route path="/businesses" element={<div className="py-20 text-center font-thai">ธุรกิจท้องถิ่น - กำลังพัฒนา</div>} />
             <Route path="/pricing" element={<div className="py-20 text-center font-thai">ราคาสินค้า - กำลังพัฒนา</div>} />
