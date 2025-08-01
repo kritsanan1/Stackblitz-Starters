@@ -181,25 +181,82 @@ export const businessService = {
 
 export const mapService = {
   async getAllPoints() {
-    const { data, error } = await supabase
-      .from('map_points')
-      .select('*')
-      .eq('active', true)
-      .order('name')
+    // Mock data for demonstration - replace with actual Supabase call when ready
+    const mockData: MapPoint[] = [
+      {
+        id: '1',
+        name: 'วัดวังสามหมอ',
+        description: 'วัดเก่าแก่ที่มีประวัติศาสตร์ยาวนาน เป็นศูนย์กลางวัฒนธรรมผู้ไทย',
+        category: 'ศาสนสถาน',
+        coordinates: { lat: 17.4167, lng: 103.0333 },
+        address: 'หมู่ 1 ตำบลวังสามหมอ อำเภอวังสามหมอ',
+        image_url: '/api/placeholder/300/200',
+        created_at: new Date().toISOString(),
+        active: true
+      },
+      {
+        id: '2',
+        name: 'ตลาดสดวังสามหมอ',
+        description: 'ตลาดสดที่มีสินค้าท้องถิ่นและอาหารผู้ไทยแท้',
+        category: 'ตลาด',
+        coordinates: { lat: 17.4200, lng: 103.0300 },
+        address: 'หมู่ 2 ตำบลวังสามหมอ อำเภอวังสามหมอ',
+        image_url: '/api/placeholder/300/200',
+        created_at: new Date().toISOString(),
+        active: true
+      },
+      {
+        id: '3',
+        name: 'พิพิธภัณฑ์ผู้ไทย',
+        description: 'จัดแสดงวัฒนธรรม ประเพณี และวิถีชีวิตของชาวผู้ไทย',
+        category: 'วัฒนธรรม',
+        coordinates: { lat: 17.4180, lng: 103.0350 },
+        address: 'หมู่ 3 ตำบลวังสามหมอ อำเภอวังสามหมอ',
+        image_url: '/api/placeholder/300/200',
+        created_at: new Date().toISOString(),
+        active: true
+      },
+      {
+        id: '4',
+        name: 'ร้านอาหารบ้านเก่า',
+        description: 'อาหารผู้ไทยต้นตำรับ รสชาติแท้จากคุณยาย',
+        category: 'ร้านอาหาร',
+        coordinates: { lat: 17.4150, lng: 103.0320 },
+        address: 'หมู่ 3 ตำบลวังสามหมอ อำเภอวังสามหมอ',
+        image_url: '/api/placeholder/300/200',
+        created_at: new Date().toISOString(),
+        active: true
+      },
+      {
+        id: '5',
+        name: 'โฮมสเตย์บ้านผู้ไทย',
+        description: 'พักค้างคืนในบ้านผู้ไทยแท้ เรียนรู้วิถีชีวิต',
+        category: 'ที่พัก',
+        coordinates: { lat: 17.4220, lng: 103.0280 },
+        address: 'หมู่ 5 ตำบลวังสามหมอ อำเภอวังสามหมอ',
+        image_url: '/api/placeholder/300/200',
+        created_at: new Date().toISOString(),
+        active: true
+      }
+    ];
 
-    if (error) throw error
-    return data as MapPoint[]
+    // Simulate API delay
+    await new Promise(resolve => setTimeout(resolve, 1000));
+    return mockData;
+
+    // Real Supabase call (uncomment when database is ready):
+    // const { data, error } = await supabase
+    //   .from('map_points')
+    //   .select('*')
+    //   .eq('active', true)
+    //   .order('name')
+    // 
+    // if (error) throw error
+    // return data as MapPoint[]
   },
 
   async getPointsByCategory(category: string) {
-    const { data, error } = await supabase
-      .from('map_points')
-      .select('*')
-      .eq('category', category)
-      .eq('active', true)
-      .order('name')
-
-    if (error) throw error
-    return data as MapPoint[]
+    const allPoints = await this.getAllPoints();
+    return allPoints.filter(point => point.category === category);
   }
 }

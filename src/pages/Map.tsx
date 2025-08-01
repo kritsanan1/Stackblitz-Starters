@@ -1,6 +1,7 @@
 
-import React, { useState } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { MapPin, Navigation, Search, Filter, Info, Phone, Clock, Star } from 'lucide-react';
+import { mapService } from '../lib/supabase';
 
 interface MapPoint {
   id: string;
@@ -20,6 +21,12 @@ const Map: React.FC = () => {
   const [selectedCategory, setSelectedCategory] = useState('ทั้งหมด');
   const [selectedPoint, setSelectedPoint] = useState<MapPoint | null>(null);
   const [searchTerm, setSearchTerm] = useState('');
+  const [mapPoints, setMapPoints] = useState<MapPoint[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const mapRef = useRef<HTMLDivElement>(null);
+  const googleMapRef = useRef<google.maps.Map | null>(null);
+  const markersRef = useRef<google.maps.Marker[]>([]);
 
   const categories = [
     'ทั้งหมด',
@@ -32,71 +39,83 @@ const Map: React.FC = () => {
     'หน่วยงาน'
   ];
 
-  const mapPoints: MapPoint[] = [
-    {
-      id: '1',
-      name: 'วัดวังสามหมอ',
-      category: 'ศาสนสถาน',
-      description: 'วัดเก่าแก่ที่มีประวัติศาสตร์ยาวนาน เป็นศูนย์กลางวัฒนธรรมผู้ไทย',
-      coordinates: { lat: 17.4167, lng: 103.0333 },
-      address: 'หมู่ 1 ตำบลวังสามหมอ อำเภอวังสามหมอ',
-      hours: '05:00 - 18:00',
-      rating: 4.8,
-      image: '/api/placeholder/300/200',
-      verified: true
-    },
-    {
-      id: '2',
-      name: 'ตลาดสดวังสามหมอ',
-      category: 'ตลาด',
-      description: 'ตลาดสดที่มีสินค้าท้องถิ่นและอาหารผู้ไทยแท้',
-      coordinates: { lat: 17.4200, lng: 103.0300 },
-      address: 'หมู่ 2 ตำบลวังสามหมอ อำเภอวังสามหมอ',
-      hours: '05:00 - 12:00',
-      rating: 4.5,
-      image: '/api/placeholder/300/200',
-      verified: true
-    },
-    {
-      id: '3',
-      name: 'พิพิธภัณฑ์ผู้ไทย',
-      category: 'วัฒนธรรม',
-      description: 'จัดแสดงวัฒนธรรม ประเพณี และวิถีชีวิตของชาวผู้ไทย',
-      coordinates: { lat: 17.4180, lng: 103.0350 },
-      address: 'หมู่ 3 ตำบลวังสามหมอ อำเภอวังสามหมอ',
-      phone: '042-123-456',
-      hours: '08:00 - 16:00',
-      rating: 4.9,
-      image: '/api/placeholder/300/200',
-      verified: true
-    },
-    {
-      id: '4',
-      name: 'ร้านอาหารบ้านเก่า',
-      category: 'ร้านอาหาร',
-      description: 'อาหารผู้ไทยต้นตำรับ รสชาติแท้จากคุณยาย',
-      coordinates: { lat: 17.4150, lng: 103.0320 },
-      address: 'หมู่ 3 ตำบลวังสามหมอ อำเภอวังสามหมอ',
-      phone: '042-234-567',
-      hours: '06:00 - 20:00',
-      rating: 4.7,
-      image: '/api/placeholder/300/200',
-      verified: true
-    },
-    {
-      id: '5',
-      name: 'โฮมสเตย์บ้านผู้ไทย',
-      category: 'ที่พัก',
-      description: 'พักค้างคืนในบ้านผู้ไทยแท้ เรียนรู้วิถีชีวิต',
-      coordinates: { lat: 17.4220, lng: 103.0280 },
-      address: 'หมู่ 5 ตำบลวังสามหมอ อำเภอวังสามหมอ',
-      phone: '042-345-678',
-      hours: '24 ชั่วโมง',
-      rating: 4.9,
-      image: '/api/placeholder/300/200',
-      verified: true
-    }
-  ];
+  // Fetch map points from Supabase
+  useEffect(() => {
+    const fetchMapPoints = async () => {
+      try {
+        setLoading(true);
+        const points = await mapService.getAllPoints();
+        setMapPoints(points);
+      } catch (err) {
+        setError('ไม่สามารถโหลดข้อมูลแผนที่ได้');
+        console.error('Error fetching map points:', err);
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    fetchMapPoints();
+  }, []);
+
+  // Initialize Google Maps
+  useEffect(() => {
+    if (!mapRef.current || !window.google) return;
+
+    const map = new google.maps.Map(mapRef.current, {
+      center: { lat: 17.4167, lng: 103.0333 }, // Wang Sam Mo center
+      zoom: 13,
+      styles: [
+        {
+          featureType: 'poi',
+          elementType: 'labels',
+          stylers: [{ visibility: 'off' }]
+        }
+      ]
+    });
+
+    googleMapRef.current = map;
+
+    // Add markers
+    markersRef.current = mapPoints.map(point => {
+      const marker = new google.maps.Marker({
+        position: { lat: point.coordinates.lat, lng: point.coordinates.lng },
+        map: map,
+        title: point.name,
+        icon: {
+          url: `data:image/svg+xml;charset=UTF-8,${encodeURIComponent(`
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7z" fill="#DC2626"/>
+              <circle cx="12" cy="9" r="2.5" fill="white"/>
+            </svg>
+          `)}`,
+          scaledSize: new google.maps.Size(32, 32),
+        }
+      });
+
+      marker.addListener('click', () => {
+        setSelectedPoint(point);
+        map.panTo({ lat: point.coordinates.lat, lng: point.coordinates.lng });
+      });
+
+      return marker;
+    });
+
+    return () => {
+      markersRef.current.forEach(marker => marker.setMap(null));
+    };
+  }, [mapPoints]);
+
+  // Filter markers based on category and search
+  useEffect(() => {
+    markersRef.current.forEach((marker, index) => {
+      const point = mapPoints[index];
+      const matchesCategory = selectedCategory === 'ทั้งหมด' || point.category === selectedCategory;
+      const matchesSearch = point.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
+                           point.description.toLowerCase().includes(searchTerm.toLowerCase());
+      
+      marker.setVisible(matchesCategory && matchesSearch);
+    });
+  }, [selectedCategory, searchTerm, mapPoints]);
 
   const filteredPoints = mapPoints.filter(point => {
     const matchesCategory = selectedCategory === 'ทั้งหมด' || point.category === selectedCategory;
@@ -207,52 +226,66 @@ const Map: React.FC = () => {
           {/* Map Area */}
           <div className="lg:col-span-2">
             <div className="bg-white rounded-lg shadow-sm overflow-hidden">
-              {/* Map Placeholder */}
-              <div className="relative h-96 bg-gradient-to-br from-green-100 to-blue-100 flex items-center justify-center">
-                <div className="text-center">
-                  <MapPin className="w-16 h-16 text-primary-500 mx-auto mb-4" />
-                  <h3 className="text-xl font-semibold text-gray-700 mb-2 font-thai">
-                    แผนที่โต้ตอบ
-                  </h3>
-                  <p className="text-gray-600 font-thai">
-                    แผนที่จริงจะแสดงที่นี่เมื่อเชื่อมต่อ API
-                  </p>
-                </div>
-                
-                {/* Mock Map Points */}
-                <div className="absolute inset-0">
-                  {filteredPoints.map((point, index) => (
-                    <div
-                      key={point.id}
-                      className={`absolute w-6 h-6 rounded-full border-2 border-white shadow-lg cursor-pointer transform -translate-x-1/2 -translate-y-1/2 ${
-                        selectedPoint?.id === point.id
-                          ? 'bg-red-500 scale-125'
-                          : 'bg-primary-500 hover:scale-110'
-                      } transition-transform`}
-                      style={{
-                        left: `${20 + (index * 15)}%`,
-                        top: `${30 + (index * 10)}%`
-                      }}
-                      onClick={() => setSelectedPoint(point)}
-                    >
-                      <MapPin className="w-3 h-3 text-white absolute top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2" />
+              {/* Google Maps */}
+              <div 
+                ref={mapRef}
+                className="relative h-96 bg-gray-200"
+                style={{ minHeight: '400px' }}
+              >
+                {loading && (
+                  <div className="absolute inset-0 bg-white bg-opacity-75 flex items-center justify-center">
+                    <div className="text-center">
+                      <MapPin className="w-8 h-8 text-primary-500 mx-auto mb-2 animate-pulse" />
+                      <p className="text-gray-600 font-thai">กำลังโหลดแผนที่...</p>
                     </div>
-                  ))}
-                </div>
+                  </div>
+                )}
+                {error && (
+                  <div className="absolute inset-0 bg-white bg-opacity-75 flex items-center justify-center">
+                    <div className="text-center">
+                      <MapPin className="w-8 h-8 text-red-500 mx-auto mb-2" />
+                      <p className="text-red-600 font-thai">{error}</p>
+                    </div>
+                  </div>
+                )}
               </div>
 
               {/* Map Controls */}
               <div className="p-4 border-t">
                 <div className="flex items-center justify-between">
-                  <button className="flex items-center space-x-2 px-4 py-2 bg-primary-600 text-white rounded-lg hover:bg-primary-700 transition-colors font-thai">
+                  <button 
+                    onClick={() => {
+                      if (googleMapRef.current) {
+                        googleMapRef.current.setZoom(15);
+                        googleMapRef.current.panTo({ lat: 17.4167, lng: 103.0333 });
+                      }
+                    }}
+                    className="flex items-center space-x-2 px-4 py-2 bg-primary-600 text-white rounded-lg hover:bg-primary-700 transition-colors font-thai"
+                  >
                     <Navigation className="w-4 h-4" />
-                    <span>นำทาง</span>
+                    <span>กลับศูนย์กลาง</span>
                   </button>
                   <div className="flex space-x-2">
-                    <button className="p-2 border border-gray-300 rounded-lg hover:bg-gray-50">
+                    <button 
+                      onClick={() => {
+                        if (googleMapRef.current) {
+                          const currentZoom = googleMapRef.current.getZoom() || 13;
+                          googleMapRef.current.setZoom(currentZoom + 1);
+                        }
+                      }}
+                      className="p-2 border border-gray-300 rounded-lg hover:bg-gray-50"
+                    >
                       <span className="text-lg">+</span>
                     </button>
-                    <button className="p-2 border border-gray-300 rounded-lg hover:bg-gray-50">
+                    <button 
+                      onClick={() => {
+                        if (googleMapRef.current) {
+                          const currentZoom = googleMapRef.current.getZoom() || 13;
+                          googleMapRef.current.setZoom(currentZoom - 1);
+                        }
+                      }}
+                      className="p-2 border border-gray-300 rounded-lg hover:bg-gray-50"
+                    >
                       <span className="text-lg">-</span>
                     </button>
                   </div>
@@ -307,7 +340,13 @@ const Map: React.FC = () => {
                         )}
                       </div>
                       <div className="flex space-x-2 mt-4">
-                        <button className="px-4 py-2 bg-primary-600 text-white rounded-lg hover:bg-primary-700 transition-colors font-thai">
+                        <button 
+                          onClick={() => {
+                            const url = `https://www.google.com/maps/dir/?api=1&destination=${selectedPoint.coordinates.lat},${selectedPoint.coordinates.lng}`;
+                            window.open(url, '_blank');
+                          }}
+                          className="px-4 py-2 bg-primary-600 text-white rounded-lg hover:bg-primary-700 transition-colors font-thai"
+                        >
                           นำทาง
                         </button>
                         <button className="px-4 py-2 border border-primary-600 text-primary-600 rounded-lg hover:bg-primary-50 transition-colors font-thai">
