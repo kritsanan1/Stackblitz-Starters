@@ -8,12 +8,21 @@ channel = "stable-25_05"
 run = ["sh", "-c", "npm run dev"]
 
 [workflows]
-runButton = "starter"
+runButton = "Run"
 
 [[workflows.workflow]]
 name = "starter"
 mode = "sequential"
 author = 45834727
+
+[[workflows.workflow.tasks]]
+task = "shell.exec"
+args = "npm run dev"
+
+[[workflows.workflow]]
+name = "Run"
+author = 45834727
+mode = "sequential"
 
 [[workflows.workflow.tasks]]
 task = "shell.exec"
