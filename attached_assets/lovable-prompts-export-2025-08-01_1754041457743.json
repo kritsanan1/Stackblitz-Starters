@@ -1,0 +1,224 @@
+{
+  "Bug fixing": [
+    {
+      "text": "The same error persists. Do not make any code changes yet—investigate thoroughly to find the exact root cause. Analyze logs, flow, and dependencies deeply, and propose solutions only once you fully understand the issue.",
+      "favorite": false,
+      "tags": []
+    },
+    {
+      "text": "Take a moment to consider whether this solution can be simplified. Are there any unnecessary steps, redundancies, or overcomplicated processes that could be streamlined? Evaluate whether a more straightforward approach could achieve the same result without sacrificing functionality or quality. Share your thoughts on potential simplifications before proceeding. Do not edit any code yet.",
+      "favorite": false,
+      "tags": []
+    },
+    {
+      "text": "The error is still unresolved. Stop and identify the exact root cause with 100% certainty—no guesses or assumptions. Analyze every aspect of the flow and dependencies in detail, and ensure full understanding before making any changes.",
+      "favorite": false,
+      "tags": []
+    },
+    {
+      "text": "This is the final attempt to fix this issue. Stop all changes and methodically re-examine the entire flow—auth, Supabase, Stripe, state management, and redirects—from the ground up. Map out what’s breaking and why, test everything in isolation, and do not proceed without absolute certainty.",
+      "favorite": false,
+      "tags": []
+    },
+    {
+      "text": "The issue remains unresolved and requires a serious, thorough analysis. Step back and examine the code deeply—trace the entire flow, inspect logs, and analyze all dependencies without editing anything. Identify the exact root cause with complete certainty before proposing or making any changes. No assumptions or quick fixes—only precise, evidence-based insights. Do not edit any code yet.",
+      "favorite": false,
+      "tags": []
+    },
+    {
+      "text": "This issue remains unresolved, and we need to **stop and rethink the entire approach**. Do not edit any code. Instead, conduct a deep, methodical analysis of the system. Map out the full flow, trace every interaction, log, and dependency step by step. Document exactly what is supposed to happen, what is actually happening, and where the disconnect occurs.",
+      "favorite": false,
+      "tags": []
+    },
+    {
+      "text": "Provide a detailed report explaining the root cause with clear evidence. If there are gaps, uncertainties, or edge cases, highlight them for discussion. Until you can identify the **precise, proven source of the issue**, do not propose or touch any fixes. This requires total focus, no guesses, and no shortcuts.",
+      "favorite": false,
+      "tags": []
+    },
+    {
+      "text": "Refactor this file without changing the UI or functionality—everything must behave and look exactly the same. Focus on improving code structure and maintainability only. Document the current functionality, ensure testing is in place, and proceed incrementally with no risks or regressions. Stop if unsure.",
+      "favorite": false,
+      "tags": []
+    },
+    {
+      "text": "Carefully remove unnecessary `console.log` statements without affecting functionality or design. Review each log to ensure it’s non-critical, and document any that need alternative handling. Proceed methodically, testing thoroughly to confirm the app remains intact. Pause if uncertain about any log’s purpose.",
+      "favorite": false,
+      "tags": []
+    },
+    {
+      "text": "Check for race conditions or async inconsistencies that may be causing non-deterministic bugs. Use `console.time`, breakpoints, and state snapshots to trace the sequence of operations clearly.",
+      "favorite": false,
+      "tags": []
+    },
+    {
+      "text": "Review all recent code merges that could have introduced this issue. Cross-reference with the deployment logs and bug report timelines to identify correlations.",
+      "favorite": false,
+      "tags": []
+    },
+    {
+      "text": "Write a minimal reproducible test that isolates the bug. Try to replicate the issue in a sandboxed environment and document step-by-step how it emerges.",
+      "favorite": false,
+      "tags": []
+    }
+  ],
+  "Design": [
+    {
+      "text": "Optimize the app for mobile without changing its design or functionality. Analyze the layout and responsiveness to identify necessary adjustments for smaller screens and touch interactions. Outline a detailed plan before editing any code, and test thoroughly across devices to ensure the app behaves exactly as it does now. Pause and propose solutions if unsure.",
+      "favorite": false,
+      "tags": []
+    },
+    {
+      "text": "Check font sizes, padding, and tap targets on mobile screens. Propose specific tweaks that improve usability while maintaining layout.",
+      "favorite": false,
+      "tags": []
+    },
+    {
+      "text": "Identify breakpoints that currently cause layout issues or overflow. Propose adjustments or constraints that respect the original design intent.",
+      "favorite": false,
+      "tags": []
+    },
+    {
+      "text": "Verify that animations and transitions are smooth and lightweight on mobile. Highlight any lags or unoptimized rendering.",
+      "favorite": false,
+      "tags": []
+    }
+  ],
+  "SEO": [
+    {
+      "text": "The site must be SEO-oriented and use the appropriate structured schemas (e.g., JSON-LD for events, articles, and other relevant entities).",
+      "favorite": false,
+      "tags": []
+    },
+    {
+      "text": "Preliminary Code Review: Analyze the current site implementation to determine if it is SEO-oriented and utilizes appropriate structured data schemas. If the site already meets these requirements, confirm compliance and provide a summary.",
+      "favorite": false,
+      "tags": []
+    },
+    {
+      "text": "Check if the sitemap.xml exists and automatically updates with the site&#039;s content.",
+      "favorite": false,
+      "tags": []
+    },
+    {
+      "text": "Check if sitemap HTML exists and automatically updates with the site&#039;s content.",
+      "favorite": false,
+      "tags": []
+    },
+    {
+      "text": "Ensure that all images use descriptive `alt` attributes. Highlight missing ones and propose better wording for accessibility and SEO.",
+      "favorite": false,
+      "tags": []
+    },
+    {
+      "text": "Audit the use of page titles and meta descriptions. Verify uniqueness and keyword relevance across the main pages.",
+      "favorite": false,
+      "tags": []
+    },
+    {
+      "text": "Verify that canonical tags are present and correct to prevent duplicate content issues.",
+      "favorite": false,
+      "tags": []
+    },
+    {
+      "text": "Ensure robots.txt is present and well-configured. Identify any unnecessary blocks or misconfigurations that could prevent indexing.",
+      "favorite": false,
+      "tags": []
+    },
+    {
+      "text": "Run a Lighthouse audit focused on SEO and summarize the key opportunities for improvement.",
+      "favorite": false,
+      "tags": []
+    }
+  ],
+  "Security": [
+    {
+      "text": "Analyze the provided code. Verify whether the code already meets the following requirements: Successful connection to Supabase, error handling, and security best practices. If changes are required, ensure sensitive keys and configurations are managed securely, e.g., through environment variables.",
+      "favorite": false,
+      "tags": []
+    },
+    {
+      "text": "Check for exposure of API keys or environment variables in client-side code. Flag and refactor any insecure patterns immediately.",
+      "favorite": false,
+      "tags": []
+    },
+    {
+      "text": "Validate input sanitization and escaping across all forms, especially those affecting database or DOM.",
+      "favorite": false,
+      "tags": []
+    },
+    {
+      "text": "Ensure authentication tokens are stored and managed securely. Prefer HttpOnly cookies over localStorage for JWTs.",
+      "favorite": false,
+      "tags": []
+    },
+    {
+      "text": "Review permission logic for Supabase RLS and edge functions. Confirm there are no routes or queries open to unauthorized access.",
+      "favorite": false,
+      "tags": []
+    },
+    {
+      "text": "Perform a static code analysis to detect common vulnerabilities like XSS, CSRF, or insecure redirects.",
+      "favorite": false,
+      "tags": []
+    },
+    {
+      "text": "Set up security headers (e.g., CSP, X-Frame-Options, HSTS) if not already configured. Document their expected behavior and test for regressions.",
+      "favorite": false,
+      "tags": []
+    }
+  ],
+  "Starter Kit": [
+    {
+      "text": "Can you create a `filesExplainer.md` that lists every file in the project while maintaining the folder hierarchy? For each file, include a one-line description of its purpose and functionality, along with a green, yellow, or red emoji to indicate its importance based on the number of imports.",
+      "favorite": false,
+      "tags": []
+    },
+    {
+      "text": "Generate a high-level system diagram that shows the core components of the app: pages, API routes, database, auth, and external services. Use this to onboard new contributors.",
+      "favorite": false,
+      "tags": []
+    },
+    {
+      "text": "Add a `README.md` with clear setup instructions, technologies used, and contribution guidelines for this project.",
+      "favorite": false,
+      "tags": []
+    },
+    {
+      "text": "Create a `scripts.md` file listing all available package.json scripts, explaining their purpose and usage with examples.",
+      "favorite": false,
+      "tags": []
+    },
+    {
+      "text": "Audit the folder structure for consistency and scalability. Suggest renaming or regrouping folders for clarity where appropriate.",
+      "favorite": false,
+      "tags": []
+    }
+  ],
+  "Supabase": [
+    {
+      "text": "Ensure the site connects successfully to Supabase and handles all errors appropriately. Verify that all authentication, database, and storage functionalities work correctly. Identify any missing security measures and suggest improvements.",
+      "favorite": false,
+      "tags": []
+    },
+    {
+      "text": "Review Supabase edge functions or triggers and document their current behavior. Suggest refactoring if logic is inconsistent or unscalable.",
+      "favorite": false,
+      "tags": []
+    },
+    {
+      "text": "Check whether Supabase Row Level Security (RLS) is configured correctly for all relevant tables. Suggest policy improvements where needed.",
+      "favorite": false,
+      "tags": []
+    },
+    {
+      "text": "Evaluate the current Supabase usage quotas and potential limits. Propose optimizations for performance or cost if applicable.",
+      "favorite": false,
+      "tags": []
+    },
+    {
+      "text": "Test Supabase storage (file uploads/downloads) for edge cases and error handling. Flag any inconsistencies or missing validations.",
+      "favorite": false,
+      "tags": []
+    }
+  ]
+}
