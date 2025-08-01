@@ -1,215 +1,209 @@
-import React from 'react';
-import { MapPin, Clock, DollarSign, Building, Search, Filter } from 'lucide-react';
+
+import React, { useState, useEffect } from 'react'
+import { MapPin, Building, Clock, DollarSign, Users, Search, Filter } from 'lucide-react'
+import { jobService, Job } from '../lib/supabase'
 
 const Jobs: React.FC = () => {
-  // Mock data - will be replaced with Supabase data
-  const jobs = [
-    {
-      id: '1',
-      title: 'ไกด์นำเที่ยวท้องถิ่น',
-      company: 'บริษัท ท่องเที่ยววังสามหมอ จำกัด',
-      location: 'วังสามหมอ, อุดรธานี',
-      salary: '15,000 - 25,000 บาท',
-      type: 'งานประจำ',
-      posted: '2 วันที่แล้ว',
-      description: 'รับสมัครไกด์นำเที่ยวที่มีความรู้เกี่ยวกับวัฒนธรรมผู้ไทยและสถานที่ท่องเที่ยวในพื้นที่',
-      requirements: ['มีความรู้เกี่ยวกับวัฒนธรรมผู้ไทย', 'สามารถสื่อสารภาษาอังกฤษได้', 'มีบุคลิกดี'],
-    },
-    {
-      id: '2',
-      title: 'ช่างทอผ้าไหม',
-      company: 'กลุ่มทอผ้าไหมผู้ไทย',
-      location: 'วังสามหมอ, อุดรธานี',
-      salary: '12,000 - 20,000 บาท',
-      type: 'งานประจำ',
-      posted: '5 วันที่แล้ว',
-      description: 'รับสมัครช่างทอผ้าไหมที่มีประสบการณ์ในการทอผ้าไหมแบบดั้งเดิม',
-      requirements: ['มีประสบการณ์การทอผ้าไหม', 'ใส่ใจในรายละเอียด', 'รักงานหัตถกรรม'],
-    },
-    {
-      id: '3',
-      title: 'พนักงานขายของที่ระลึก',
-      company: 'ร้านของฝากวังสามหมอ',
-      location: 'วังสามหมอ, อุดรธานี',
-      salary: '10,000 - 15,000 บาท',
-      type: 'งานประจำ',
-      posted: '1 สัปดาห์ที่แล้ว',
-      description: 'รับสมัครพนักงานขายของที่ระลึกและผลิตภัณฑ์ท้องถิ่น',
-      requirements: ['มีประสบการณ์การขาย', 'บุคลิกดี', 'สามารถทำงานเป็นทีมได้'],
-    },
-    {
-      id: '4',
-      title: 'เชฟอาหารผู้ไทย',
-      company: 'ร้านอาหารบ้านผู้ไทย',
-      location: 'วังสามหมอ, อุดรธานี',
-      salary: '18,000 - 30,000 บาท',
-      type: 'งานประจำ',
-      posted: '3 วันที่แล้ว',
-      description: 'รับสมัครเชฟที่มีความเชี่ยวชาญในการทำอาหารผู้ไทยแบบดั้งเดิม',
-      requirements: ['มีประสบการณ์ทำอาหารผู้ไทย', 'รู้สูตรอาหารดั้งเดิม', 'สามารถสอนงานได้'],
-    },
-    {
-      id: '5',
-      title: 'พนักงานต้อนรับ - โฮมสเตย์',
-      company: 'โฮมสเตย์ผู้ไทยแท้',
-      location: 'วังสามหมอ, อุดรธานี',
-      salary: '12,000 - 18,000 บาท',
-      type: 'งานประจำ',
-      posted: '4 วันที่แล้ว',
-      description: 'รับสมัครพนักงานต้อนรับนักท่องเที่ยวในโฮมสเตย์',
-      requirements: ['สื่อสารได้ดี', 'มีใจรักการบริการ', 'รู้จักวัฒนธรรมท้องถิ่น'],
-    },
-    {
-      id: '6',
-      title: 'ช่างภาพและวิดีโอ',
-      company: 'สตูดิโอภาพวังสามหมอ',
-      location: 'วังสามหมอ, อุดรธานี',
-      salary: '15,000 - 25,000 บาท',
-      type: 'งานประจำ',
-      posted: '6 วันที่แล้ว',
-      description: 'รับสมัครช่างภาพและวิดีโอสำหรับงานท่องเที่ยวและวัฒนธรรม',
-      requirements: ['มีประสบการณ์ถ่ายภาพ', 'ใช้โปรแกรมตัดต่อได้', 'มีอุปกรณ์ถ่ายภาพ'],
-    },
-  ];
+  const [jobs, setJobs] = useState<Job[]>([])
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState<string | null>(null)
+  const [searchTerm, setSearchTerm] = useState('')
+  const [selectedCategory, setSelectedCategory] = useState<string>('all')
 
-  return (
-    <div className="min-h-screen bg-gray-50">
-      {/* Hero Section */}
-      <section className="bg-gradient-to-r from-primary-600 to-secondary-600 text-white py-20">
+  const categories = [
+    { value: 'all', label: 'ทั้งหมด' },
+    { value: 'hospitality', label: 'บริการและการท่องเที่ยว' },
+    { value: 'agriculture', label: 'เกษตรกรรม' },
+    { value: 'crafts', label: 'หัตถกรรม' },
+    { value: 'services', label: 'บริการทั่วไป' },
+    { value: 'retail', label: 'ค้าขาย' },
+    { value: 'government', label: 'ราชการ' }
+  ]
+
+  useEffect(() => {
+    loadJobs()
+  }, [selectedCategory])
+
+  const loadJobs = async () => {
+    try {
+      setLoading(true)
+      const data = selectedCategory === 'all' 
+        ? await jobService.getAll()
+        : await jobService.getByCategory(selectedCategory as any)
+      setJobs(data)
+    } catch (err) {
+      setError('ไม่สามารถโหลดงานได้ กรุณาลองใหม่อีกครั้ง')
+      console.error('Error loading jobs:', err)
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  const filteredJobs = jobs.filter(job =>
+    job.title.toLowerCase().includes(searchTerm.toLowerCase()) ||
+    job.company.toLowerCase().includes(searchTerm.toLowerCase()) ||
+    job.description.toLowerCase().includes(searchTerm.toLowerCase())
+  )
+
+  if (loading) {
+    return (
+      <div className="min-h-screen bg-gradient-to-br from-blue-50 to-indigo-50 py-12">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="text-center">
-            <h1 className="text-4xl md:text-5xl font-bold mb-6 font-thai">
-              หางานในวังสามหมอ
-            </h1>
-            <p className="text-xl text-orange-100 max-w-3xl mx-auto font-thai">
-              ค้นหาโอกาสการทำงานที่น่าสนใจในพื้นที่วังสามหมอ 
-              ร่วมเป็นส่วนหนึ่งในการพัฒนาชุมชนและอนุรักษ์วัฒนธรรมผู้ไทย
-            </p>
+            <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-500 mx-auto"></div>
+            <p className="mt-4 text-gray-600 font-thai">กำลังโหลดงาน...</p>
           </div>
         </div>
-      </section>
+      </div>
+    )
+  }
 
-      {/* Search and Filter Section */}
-      <section className="py-8 bg-white border-b">
+  if (error) {
+    return (
+      <div className="min-h-screen bg-gradient-to-br from-blue-50 to-indigo-50 py-12">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="flex flex-col md:flex-row gap-4">
-            <div className="flex-1 relative">
-              <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 w-5 h-5" />
+          <div className="text-center">
+            <div className="bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded">
+              {error}
+            </div>
+            <button 
+              onClick={loadJobs}
+              className="mt-4 bg-blue-500 hover:bg-blue-600 text-white font-medium py-2 px-4 rounded-lg transition-colors duration-200"
+            >
+              ลองใหม่
+            </button>
+          </div>
+        </div>
+      </div>
+    )
+  }
+
+  return (
+    <div className="min-h-screen bg-gradient-to-br from-blue-50 to-indigo-50 py-12">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        {/* Header */}
+        <div className="text-center mb-12">
+          <h1 className="text-4xl font-bold text-gray-900 mb-4 font-thai">
+            งานใน<span className="text-primary-600">วังสามหมอ</span>
+          </h1>
+          <p className="text-xl text-gray-600 max-w-3xl mx-auto font-thai">
+            ค้นหาโอกาสการทำงานในท้องถิ่น เข้าร่วมการพัฒนาชุมชนและอนุรักษ์วัฒนธรรม
+          </p>
+        </div>
+
+        {/* Search and Filter */}
+        <div className="bg-white rounded-lg shadow-md p-6 mb-8">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div className="relative">
+              <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 h-5 w-5" />
               <input
                 type="text"
-                placeholder="ค้นหางาน..."
-                className="w-full pl-10 pr-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-transparent font-thai"
+                placeholder="ค้นหางาน บริษัท หรือตำแหน่ง..."
+                value={searchTerm}
+                onChange={(e) => setSearchTerm(e.target.value)}
+                className="w-full pl-10 pr-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent font-thai"
               />
             </div>
-            <div className="flex gap-2">
-              <select className="px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-transparent font-thai">
-                <option>ทุกประเภทงาน</option>
-                <option>ท่องเที่ยว</option>
-                <option>หัตถกรรม</option>
-                <option>อาหาร</option>
-                <option>บริการ</option>
+            
+            <div className="relative">
+              <Filter className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 h-5 w-5" />
+              <select
+                value={selectedCategory}
+                onChange={(e) => setSelectedCategory(e.target.value)}
+                className="w-full pl-10 pr-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent font-thai appearance-none"
+              >
+                {categories.map((category) => (
+                  <option key={category.value} value={category.value}>
+                    {category.label}
+                  </option>
+                ))}
               </select>
-              <button className="px-6 py-3 bg-primary-500 text-white rounded-lg hover:bg-primary-600 transition-colors duration-200 flex items-center font-thai">
-                <Filter className="w-4 h-4 mr-2" />
-                กรอง
-              </button>
             </div>
           </div>
         </div>
-      </section>
 
-      {/* Jobs Grid */}
-      <section className="py-12">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-            {jobs.map((job) => (
+        {/* Results Count */}
+        <div className="mb-6">
+          <p className="text-gray-600 font-thai">
+            พบ {filteredJobs.length} งาน{selectedCategory !== 'all' && ` ในหมวด${categories.find(c => c.value === selectedCategory)?.label}`}
+          </p>
+        </div>
+
+        {/* Job Listings */}
+        {filteredJobs.length === 0 ? (
+          <div className="text-center py-12">
+            <Users className="h-16 w-16 text-gray-300 mx-auto mb-4" />
+            <h3 className="text-xl font-semibold text-gray-900 mb-2 font-thai">ไม่พบงานที่ตรงกับเงื่อนไข</h3>
+            <p className="text-gray-600 font-thai">ลองเปลี่ยนคำค้นหาหรือหมวดหมู่</p>
+          </div>
+        ) : (
+          <div className="grid gap-6">
+            {filteredJobs.map((job) => (
               <div
                 key={job.id}
-                className="bg-white rounded-lg shadow-md p-6 hover:shadow-lg transition-shadow duration-300 cursor-pointer group"
+                className="bg-white rounded-lg shadow-md hover:shadow-lg transition-shadow duration-200 p-6 border border-gray-100"
               >
-                <div className="flex justify-between items-start mb-4">
+                <div className="flex flex-col md:flex-row md:items-start md:justify-between">
                   <div className="flex-1">
-                    <h3 className="text-xl font-semibold text-gray-900 group-hover:text-primary-600 transition-colors duration-200 font-thai">
-                      {job.title}
-                    </h3>
-                    <div className="flex items-center text-gray-600 mt-1">
-                      <Building className="w-4 h-4 mr-2" />
+                    <div className="flex items-start justify-between mb-2">
+                      <h3 className="text-xl font-semibold text-gray-900 font-thai">
+                        {job.title}
+                      </h3>
+                      <span className="bg-blue-100 text-blue-800 px-3 py-1 rounded-full text-sm font-medium font-thai ml-4">
+                        {categories.find(c => c.value === job.category)?.label || job.category}
+                      </span>
+                    </div>
+                    
+                    <div className="flex items-center text-gray-600 mb-2">
+                      <Building className="h-4 w-4 mr-2" />
                       <span className="font-thai">{job.company}</span>
                     </div>
+                    
+                    <div className="flex items-center text-gray-600 mb-4">
+                      <MapPin className="h-4 w-4 mr-2" />
+                      <span className="font-thai">{job.location}</span>
+                    </div>
+                    
+                    <p className="text-gray-700 mb-4 font-thai line-clamp-3">
+                      {job.description}
+                    </p>
+                    
+                    <div className="flex flex-wrap items-center gap-4 text-sm text-gray-500">
+                      {job.salary_range && (
+                        <div className="flex items-center">
+                          <DollarSign className="h-4 w-4 mr-1" />
+                          <span className="font-thai">{job.salary_range}</span>
+                        </div>
+                      )}
+                      <div className="flex items-center">
+                        <Clock className="h-4 w-4 mr-1" />
+                        <span className="font-thai">
+                          โพสต์เมื่อ {new Date(job.created_at).toLocaleDateString('th-TH')}
+                        </span>
+                      </div>
+                    </div>
                   </div>
-                  <span className="bg-primary-100 text-primary-800 px-3 py-1 rounded-full text-sm font-medium font-thai">
-                    {job.type}
-                  </span>
-                </div>
-
-                <div className="space-y-2 mb-4">
-                  <div className="flex items-center text-gray-600">
-                    <MapPin className="w-4 h-4 mr-2" />
-                    <span className="font-thai">{job.location}</span>
-                  </div>
-                  <div className="flex items-center text-gray-600">
-                    <DollarSign className="w-4 h-4 mr-2" />
-                    <span className="font-thai">{job.salary}</span>
-                  </div>
-                  <div className="flex items-center text-gray-600">
-                    <Clock className="w-4 h-4 mr-2" />
-                    <span className="font-thai">{job.posted}</span>
-                  </div>
-                </div>
-
-                <p className="text-gray-700 mb-4 line-clamp-2 font-thai">
-                  {job.description}
-                </p>
-
-                <div className="mb-4">
-                  <h4 className="text-sm font-semibold text-gray-900 mb-2 font-thai">คุณสมบัติ:</h4>
-                  <div className="flex flex-wrap gap-2">
-                    {job.requirements.slice(0, 2).map((req, index) => (
-                      <span
-                        key={index}
-                        className="bg-gray-100 text-gray-700 px-2 py-1 rounded text-sm font-thai"
-                      >
-                        {req}
-                      </span>
-                    ))}
-                    {job.requirements.length > 2 && (
-                      <span className="text-gray-500 text-sm font-thai">
-                        +{job.requirements.length - 2} เพิ่มเติม
-                      </span>
-                    )}
+                  
+                  <div className="mt-4 md:mt-0 md:ml-6 flex-shrink-0">
+                    <button className="bg-blue-500 hover:bg-blue-600 text-white font-medium py-2 px-6 rounded-lg transition-colors duration-200 font-thai">
+                      สมัครงาน
+                    </button>
                   </div>
                 </div>
-
-                <div className="flex gap-3">
-                  <button className="flex-1 bg-primary-500 text-white py-2 px-4 rounded-lg hover:bg-primary-600 transition-colors duration-200 font-thai">
-                    สมัครงาน
-                  </button>
-                  <button className="px-4 py-2 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50 transition-colors duration-200 font-thai">
-                    บันทึก
-                  </button>
-                </div>
+                
+                {job.requirements && (
+                  <div className="mt-4 pt-4 border-t border-gray-100">
+                    <h4 className="font-semibold text-gray-900 mb-2 font-thai">คุณสมบัติที่ต้องการ:</h4>
+                    <p className="text-gray-700 font-thai">{job.requirements}</p>
+                  </div>
+                )}
               </div>
             ))}
           </div>
-        </div>
-      </section>
-
-      {/* CTA Section */}
-      <section className="py-20 bg-primary-600">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
-          <h2 className="text-3xl md:text-4xl font-bold text-white mb-6 font-thai">
-            ไม่พบงานที่ต้องการ?
-          </h2>
-          <p className="text-xl text-primary-100 mb-8 max-w-2xl mx-auto font-thai">
-            สร้างโปรไฟล์และให้นายจ้างติดต่อคุณเอง
-          </p>
-          <button className="bg-white text-primary-600 px-8 py-3 rounded-lg font-semibold hover:bg-gray-50 transition-colors duration-200 font-thai">
-            สร้างโปรไฟล์
-          </button>
-        </div>
-      </section>
+        )}
+      </div>
     </div>
-  );
-};
+  )
+}
 
-export default Jobs;
+export default Jobs

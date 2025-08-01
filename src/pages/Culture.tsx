@@ -1,9 +1,58 @@
-import React from 'react';
-import { BookOpen, Clock, Eye } from 'lucide-react';
+import React, { useState, useEffect } from 'react'
+import { BookOpen, Clock, Eye, Users } from 'lucide-react'
+import { culturalContentService, CulturalContent } from '../lib/supabase'
 
 const Culture: React.FC = () => {
-  // Mock data - will be replaced with Supabase data
-  const culturalStories = [
+  const [culturalStories, setCulturalStories] = useState<CulturalContent[]>([])
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState<string | null>(null)
+
+  useEffect(() => {
+    loadCulturalContent()
+  }, [])
+
+  const loadCulturalContent = async () => {
+    try {
+      setLoading(true)
+      const data = await culturalContentService.getAll()
+      setCulturalStories(data)
+    } catch (err) {
+      setError('ไม่สามารถโหลดเนื้อหาวัฒนธรรมได้ กรุณาลองใหม่อีกครั้ง')
+      console.error('Error loading cultural content:', err)
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  if (loading) {
+    return (
+      <div className="min-h-screen bg-gradient-to-br from-orange-50 to-amber-50 py-12">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="text-center">
+            <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-orange-500 mx-auto"></div>
+            <p className="mt-4 text-gray-600 font-thai">กำลังโหลดเนื้อหาวัฒนธรรม...</p>
+          </div>
+        </div>
+      </div>
+    )
+  }
+
+  if (error) {
+    return (
+      <div className="min-h-screen bg-gradient-to-br from-orange-50 to-amber-50 py-12">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="text-center">
+            <div className="bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded">
+              {error}
+            </div>
+          </div>
+        </div>
+      </div>
+    )
+  }
+
+  // Mock data for display when no real data is available
+  const mockStories = [
     {
       id: '1',
       title: 'ประวัติความเป็นมาของผู้ไทย',
@@ -101,14 +150,14 @@ const Culture: React.FC = () => {
       <section className="py-12">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
-            {culturalStories.map((story) => (
+          {(culturalStories.length > 0 ? culturalStories : mockStories).map((story) => (
               <article
                 key={story.id}
                 className="bg-white rounded-lg shadow-md overflow-hidden hover:shadow-lg transition-shadow duration-300 group cursor-pointer"
               >
-                <div className="relative overflow-hidden">
-                  <img
-                    src={story.image}
+                <div className="aspect-w-16 aspect-h-9 overflow-hidden">
+                  <img 
+                    src={story.media_urls?.[0] || story.image || 'https://images.pexels.com/photos/2325447/pexels-photo-2325447.jpeg'} 
                     alt={story.title}
                     className="w-full h-48 object-cover group-hover:scale-105 transition-transform duration-300"
                   />
@@ -118,28 +167,29 @@ const Culture: React.FC = () => {
                     </span>
                   </div>
                 </div>
-                
+
                 <div className="p-6">
                   <h3 className="text-xl font-semibold text-gray-900 mb-2 group-hover:text-primary-600 transition-colors duration-200 font-thai">
                     {story.title}
                   </h3>
                   <p className="text-gray-600 mb-4 line-clamp-3 font-thai">
-                    {story.excerpt}
+                    {story.content?.substring(0, 150) || story.excerpt}...
                   </p>
-                  
-                  <div className="flex items-center justify-between text-sm text-gray-500">
+
+                  <div className="flex items-center justify-between text-sm text-gray-500 mb-4">
                     <div className="flex items-center space-x-4">
                       <div className="flex items-center">
-                        <Clock className="w-4 h-4 mr-1" />
-                        <span className="font-thai">{story.readTime}</span>
+                        <Clock className="h-4 w-4 mr-1" />
+                        <span className="font-thai">{story.readTime || '5 นาที'}</span>
                       </div>
                       <div className="flex items-center">
-                        <Eye className="w-4 h-4 mr-1" />
-                        <span>{story.views.toLocaleString()}</span>
+                        <Eye className="h-4 w-4 mr-1" />
+                        <span className="font-thai">{story.views?.toLocaleString() || '0'}</span>
                       </div>
                     </div>
-                    <BookOpen className="w-5 h-5 text-primary-500" />
                   </div>
+                
+                  <BookOpen className="w-5 h-5 text-primary-500" />
                 </div>
               </article>
             ))}
