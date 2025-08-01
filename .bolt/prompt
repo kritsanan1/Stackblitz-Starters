@@ -1,0 +1,104 @@
+# Project Name: ที่นี่ วังสามหมอ - Tourderwang
+
+## Description
+A mobile application designed to promote tourism and the Phu Thai ethnic culture in Wang Sam Mo district, Udon Thani province, featuring cultural presentations, job search functionality, local business promotions, pricing information, and an interactive map.
+
+## Primary Goals
+1. Increase awareness of Phu Thai culture and history.
+2. Facilitate job opportunities within Wang Sam Mo.
+3. Promote local products, stores, accommodations, and services.
+4. Provide tourists with an interactive map and pricing information.
+
+----------------------------------------------------
+
+## Tech Stack & Environment
+
+**Frontend:** Vite + React + TypeScript + Tailwind CSS
+
+**Backend:** Supabase (PostgreSQL + Auth)
+
+**Target Platform:** Single-Page Application
+
+**Framework Versions & Config:** Latest stable versions
+
+----------------------------------------------------
+
+## Requirements & Features
+
+### Core Features:
+
+1. **Cultural Presentation Module:**
+   - Detailed articles and media on Phu Thai history and culture.
+   - Interactive storytelling and virtual tours.
+
+2. **Job Search Portal:**
+   - Local job listings with application functionality.
+   - Resume submission and profile management.
+
+3. **Business Promotion Section:**
+   - Listings for local products, stores, accommodations, and services.
+   - User reviews and ratings.
+
+4. **Pricing Information Display:**
+   - Detailed pricing for local products and services.
+   - Special offers and discounts.
+
+5. **Interactive Map:**
+   - Map with points of interest marked.
+   - Navigation directions and location-based recommendations.
+
+### User Flows
+- Users can explore cultural content and engage in interactive tours.
+- Users can search, view, and apply for local jobs.
+- Users can browse and review local businesses.
+- Users can view pricing details and special offers.
+- Users can navigate the interactive map for points of interest.
+
+### Business Rules
+- Content updates and job listings are managed by local admins.
+- User-generated content (e.g., reviews) must be moderated.
+- Businesses must verify their listings before publication.
+
+----------------------------------------------------
+
+## UI/UX Design
+
+### Layout
+- Intuitive navigation with a focus on accessibility and user engagement.
+- Responsive design providing optimal experience on all devices.
+
+### Look & Feel
+- Culturally immersive theme with traditional Phu Thai motifs.
+- Modern design aesthetics merged with cultural elements.
+
+### Pages
+- Home
+- Cultural Stories
+- Job Search
+- Business Listings
+- Pricing Information
+- Interactive Map
+- User Profile
+
+### Components
+- Navigation Bar
+- Cultural Content Viewer
+- Job Listing Cards
+- Business Directory
+- Map Viewer
+- Review and Rating System
+
+----------------------------------------------------
+
+## Data Model & Supabase Setup
+
+### Database Schema
+- Tables for Users, Cultural Content, Jobs, Businesses, Reviews, Map Points.
+- Relationships between users and their content/contributions.
+
+### Row-Level Security
+Enabled by default
+
+### Auth Requirements
+- User registration and login with email verification.
+- Admin roles for content management.
